@@ -8,7 +8,9 @@
       "Bash(docker exec:*)",
       "Bash(awk:*)",
       "Bash(git init:*)",
-      "Bash(git config:*)"
+      "Bash(git config:*)",
+      "Bash(gh --version:*)",
+      "Bash(gh auth status:*)"
     ],
     "deny": [],
     "ask": []

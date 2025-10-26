@@ -1,6 +1,8 @@
-# LibreChat + Confluence MCP Integration
+# Airlocked 🔒
 
-A complete, self-hosted AI chat interface with direct access to your company's Confluence documentation using the Model Context Protocol (MCP).
+> Secure, on-premise AI chat platform with MCP integration
+
+A complete, self-hosted AI chat interface that connects your company's LLM to internal tools (Confluence, GitLab, Jira, databases, etc.) using the Model Context Protocol. Everything stays behind your firewall.
 
 ## 📖 Table of Contents
 
@@ -21,24 +23,33 @@ A complete, self-hosted AI chat interface with direct access to your company's C
 
 ## Overview
 
-This project provides a **ChatGPT-like interface** that can search and retrieve information from your company's Confluence documentation while using your company's own LLM models. Everything runs on-premises for complete data privacy.
+**Airlocked** is your secure, on-premise AI assistant that connects your company's LLM to internal tools and documentation. Built on LibreChat with Model Context Protocol (MCP) integration, it keeps all your data behind your firewall while providing a powerful ChatGPT-like interface.
 
 ### What This Does
 
-- **Chat Interface**: Beautiful, self-hosted chat UI via LibreChat
-- **Company LLMs**: Use your OpenAI-compatible models (Qwen, Gemma, etc.)
-- **Confluence Integration**: Search and access Confluence docs directly in chat
-- **Fully Local**: All data stays on your network
-- **Secure**: Docker-based isolation, credential management via environment variables
-- **Extensible**: Easy to add more MCP servers (GitLab, Jira, GitHub, etc.)
+- 🔒 **100% On-Premise**: All data stays within your network
+- 💬 **Chat Interface**: Beautiful, self-hosted UI via LibreChat (port 3080)
+- 🤖 **Your LLMs**: Works with any OpenAI-compatible model (Qwen, Gemma, etc.)
+- 🔌 **MCP Integration**: Connect to internal tools via Model Context Protocol
+  - Confluence (search docs, retrieve pages)
+  - GitLab (repos, issues, MRs)
+  - Jira (tickets, projects)
+  - PostgreSQL (query databases)
+  - Slack (search messages)
+  - Google Drive (access files)
+  - And more...
+- 🐳 **Docker-Based**: Easy deployment, network isolation
+- 🔐 **Secure**: Environment-based credentials, no external API calls
 
 ### How It Works
 
-1. User asks a question in LibreChat
-2. LibreChat enables Confluence MCP tool
-3. MCP server searches Confluence for relevant documentation
-4. Company LLM generates response using Confluence content
-5. User gets answer with context from internal docs
+1. User asks a question in the chat interface
+2. Enable MCP tools (Confluence, GitLab, Jira, etc.)
+3. MCP servers query your internal systems
+4. Your company's LLM generates responses using internal data
+5. User gets answers with full context from company resources
+
+**All communication happens within your infrastructure. Zero data leaves your network.**
 
 ---
 
@@ -113,8 +124,9 @@ This project provides a **ChatGPT-like interface** that can search and retrieve 
 #### 1. Clone and Configure
 
 ```bash
-# Navigate to project directory
-cd librechat-confluence
+# Clone the repository
+git clone https://github.com/bcamarneiro/airlocked.git
+cd airlocked
 
 # Copy environment template
 cp .env.example .env
@@ -757,7 +769,7 @@ docker system prune -a --volumes
 ## File Structure
 
 ```
-librechat-confluence/
+airlocked/
 ├── docker-compose.yml              # Production environment
 ├── docker-compose.arm64.yml        # ARM64 test environment
 ├── docker-compose.test.yml         # Full test environment (x86)
