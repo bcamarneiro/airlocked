@@ -1,0 +1,125 @@
+# =============================================================================
+# ARM64-COMPATIBLE TESTING ENVIRONMENT
+# =============================================================================
+# This docker-compose file is optimized for Apple Silicon (ARM64) Macs
+#
+# Differences from docker-compose.test.yml:
+# - Uses custom ARM64-compatible mock LLM (Node.js Express)
+# - Skips Confluence (too heavy, use mock API or real instance)
+# - Lighter weight services for faster testing
+#
+# Usage:
+#   1. Build the mock LLM: docker-compose -f docker-compose.arm64.yml build
+#   2. Start services: docker-compose -f docker-compose.arm64.yml up -d
+#   3. Run tests: ./run-tests-arm64.sh
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Mock LLM API - ARM64 Compatible
+  # ---------------------------------------------------------------------------
+  mock-llm:
+    build:
+      context: ./mock-services
+      dockerfile: Dockerfile
+    container_name: test-mock-llm-arm64
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+    networks:
+      - test-network
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+
+  # ---------------------------------------------------------------------------
+  # MongoDB - Database for LibreChat (ARM64 native)
+  # ---------------------------------------------------------------------------
+  mongodb:
+    image: mongo:latest
+    container_name: test-librechat-mongodb-arm64
+    restart: unless-stopped
+    volumes:
+      - test_mongodb_data:/data/db
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=testpassword123
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+
+  # ---------------------------------------------------------------------------
+  # LibreChat - Chat interface with MCP support (ARM64 compatible)
+  # ---------------------------------------------------------------------------
+  librechat:
+    image: ghcr.io/danny-avila/librechat:latest
+    container_name: test-librechat-arm64
+    restart: unless-stopped
+    ports:
+      - "3080:3080"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      mock-llm:
+        condition: service_started
+    environment:
+      - MONGO_URI=mongodb://admin:testpassword123@mongodb:27017
+      - HOST=0.0.0.0
+      - PORT=3080
+      - ALLOW_REGISTRATION=true
+      - APP_TITLE=LibreChat Test (ARM64)
+      - JWT_SECRET=test-jwt-secret-for-arm64-testing-12345
+      - JWT_REFRESH_SECRET=test-jwt-refresh-secret-for-arm64-testing-67890
+      - CREDS_KEY=test-creds-encryption-key-32-chars-long-123456
+      - CREDS_IV=test-creds-iv-16c
+      # Point to mock LLM
+      - CUSTOM_OPENAI_BASEURL=http://mock-llm:8000/v1
+      - CUSTOM_OPENAI_API_KEY=test-api-key
+    volumes:
+      - ./librechat.arm64.yaml:/app/librechat.yaml:ro
+      - test_librechat_data:/app/client/public/images
+      - test_librechat_logs:/app/api/logs
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3080/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+
+volumes:
+  test_mongodb_data:
+    driver: local
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+  test_librechat_data:
+    driver: local
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+  test_librechat_logs:
+    driver: local
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+
+networks:
+  test-network:
+    driver: bridge
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"

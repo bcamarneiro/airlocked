@@ -1,0 +1,98 @@
+version: 1.2.1
+
+# =============================================================================
+# CUSTOM ENDPOINTS - Your Company's LLM Models
+# =============================================================================
+endpoints:
+  custom:
+    # Your company's OpenAI-compatible LLM endpoint
+    - name: "Company LLM"
+      apiKey: "${COMPANY_LLM_API_KEY}"
+      baseURL: "${COMPANY_LLM_URL}"
+      models:
+        default:
+          - "qwen"
+          - "gemma"
+          - "openai"  # Add your available models here
+        fetch: false  # Set to true to auto-fetch available models
+      titleConvo: true
+      titleModel: "qwen"
+      summarize: false
+      summaryModel: "qwen"
+      forcePrompt: false
+      modelDisplayLabel: "Company LLM"
+
+# =============================================================================
+# MCP SERVERS - Model Context Protocol Integrations
+# =============================================================================
+mcpServers:
+  # Confluence MCP Server - Access your company's Confluence docs
+  confluence:
+    # Using Docker approach (recommended for on-prem)
+    command: docker
+    args:
+      - run
+      - --rm
+      - -i
+      - --network
+      - host
+      - -e
+      - CONFLUENCE_URL
+      - -e
+      - CONFLUENCE_USERNAME
+      - -e
+      - CONFLUENCE_API_TOKEN
+      - -e
+      - CONFLUENCE_SSL_VERIFY
+      - ghcr.io/sooperset/mcp-atlassian:latest
+    env:
+      CONFLUENCE_URL: "${CONFLUENCE_URL}"
+      CONFLUENCE_USERNAME: "${CONFLUENCE_USERNAME}"
+      CONFLUENCE_API_TOKEN: "${CONFLUENCE_API_TOKEN}"
+      CONFLUENCE_SSL_VERIFY: "${CONFLUENCE_SSL_VERIFY:-true}"
+    
+    # Server configuration
+    description: "Search and retrieve content from company Confluence"
+    chatMenu: true  # Show in chat dropdown for quick access
+    
+    # Optional: Enable only specific tools (uncomment to restrict)
+    # enabledTools:
+    #   - confluence_search
+    #   - confluence_get_page
+    #   - confluence_get_spaces
+    
+    # Optional: Read-only mode (uncomment to prevent modifications)
+    # env:
+    #   READ_ONLY_MODE: "true"
+
+  # Example: Add more MCP servers here
+  # memory:
+  #   command: npx
+  #   args:
+  #     - "-y"
+  #     - "@modelcontextprotocol/server-memory"
+  #   description: "Persistent memory across conversations"
+  #   chatMenu: true
+
+# =============================================================================
+# INTERFACE CUSTOMIZATION (Optional)
+# =============================================================================
+interface:
+  # Customize the look and feel
+  privacyPolicy:
+    externalUrl: "https://your-company.com/privacy"
+  termsOfService:
+    externalUrl: "https://your-company.com/terms"
+
+# =============================================================================
+# REGISTRATION & AUTHENTICATION (Optional)
+# =============================================================================
+registration:
+  socialLogins: []  # Add OAuth providers if needed
+  
+# fileConfig:
+#   endpoints:
+#     - assistants
+#     - openAI
+#   serverFileSizeLimit: 20  # Max file size in MB
+#   avatarSizeLimit: 2  # Max avatar size in MB

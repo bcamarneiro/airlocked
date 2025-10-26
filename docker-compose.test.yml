@@ -1,0 +1,206 @@
+# =============================================================================
+# LOCAL TESTING ENVIRONMENT
+# =============================================================================
+# This docker-compose file creates a complete local testing environment:
+# - Mock OpenAI-compatible LLM API
+# - Local Confluence instance
+# - All required dependencies
+#
+# Usage:
+#   1. Copy .env.test.example to .env.test and adjust if needed
+#   2. Run: docker-compose -f docker-compose.test.yml up
+#   3. Wait for services to start (~2-3 minutes)
+#   4. Access:
+#      - LibreChat: http://localhost:3080
+#      - Confluence: http://localhost:8090
+#      - Mock LLM API: http://localhost:8000
+#   5. Cleanup: ./cleanup-test-env.sh (or docker-compose -f docker-compose.test.yml down -v)
+#
+# AUTOMATIC CLEANUP:
+# All volumes are labeled for easy cleanup. Run cleanup script when done.
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Mock OpenAI-compatible LLM API
+  # ---------------------------------------------------------------------------
+  # Using LocalAI - lightweight, OpenAI-compatible API
+  mock-llm:
+    image: localai/localai:latest-cpu
+    container_name: test-mock-llm
+    restart: unless-stopped
+    ports:
+      - "8000:8080"
+    environment:
+      - MODELS_PATH=/models
+      - THREADS=4
+      - CONTEXT_SIZE=4096
+    volumes:
+      - ./test-data/models:/models
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/readyz"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    command: >
+      sh -c "
+      echo 'Starting LocalAI...' &&
+      /build/entrypoint.sh
+      "
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+
+  # ---------------------------------------------------------------------------
+  # Local Confluence Instance
+  # ---------------------------------------------------------------------------
+  confluence:
+    image: atlassian/confluence-server:latest
+    container_name: test-confluence
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+      - "8091:8091"
+    environment:
+      - ATL_PROXY_NAME=localhost
+      - ATL_PROXY_PORT=8090
+      - ATL_TOMCAT_SCHEME=http
+      - ATL_TOMCAT_SECURE=false
+      - JVM_MINIMUM_MEMORY=2048m
+      - JVM_MAXIMUM_MEMORY=4096m
+    volumes:
+      - confluence_data:/var/atlassian/application-data/confluence
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL for Confluence
+  # ---------------------------------------------------------------------------
+  confluence-db:
+    image: postgres:13
+    container_name: test-confluence-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=confluence
+      - POSTGRES_USER=confluence
+      - POSTGRES_PASSWORD=confluence_password
+    volumes:
+      - confluence_db_data:/var/lib/postgresql/data
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U confluence"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+
+  # ---------------------------------------------------------------------------
+  # MongoDB - Database for LibreChat
+  # ---------------------------------------------------------------------------
+  mongodb:
+    image: mongo:latest
+    container_name: test-librechat-mongodb
+    restart: unless-stopped
+    volumes:
+      - test_mongodb_data:/data/db
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=testpassword123
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+
+  # ---------------------------------------------------------------------------
+  # LibreChat - Chat interface with MCP support
+  # ---------------------------------------------------------------------------
+  librechat:
+    image: ghcr.io/danny-avila/librechat:latest
+    container_name: test-librechat
+    restart: unless-stopped
+    ports:
+      - "3080:3080"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      mock-llm:
+        condition: service_healthy
+      confluence:
+        condition: service_started
+    environment:
+      - MONGO_URI=mongodb://admin:testpassword123@mongodb:27017
+      - HOST=0.0.0.0
+      - PORT=3080
+      - ALLOW_REGISTRATION=true
+      - APP_TITLE=LibreChat Test Environment
+      # Point to mock LLM
+      - CUSTOM_OPENAI_BASEURL=http://mock-llm:8080/v1
+      - CUSTOM_OPENAI_API_KEY=test-api-key
+    volumes:
+      - ./librechat.test.yaml:/app/librechat.yaml:ro
+      - test_librechat_data:/app/client/public/images
+      - test_librechat_logs:/app/api/logs
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3080/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+
+volumes:
+  confluence_data:
+    driver: local
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+  confluence_db_data:
+    driver: local
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+  test_mongodb_data:
+    driver: local
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+  test_librechat_data:
+    driver: local
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+  test_librechat_logs:
+    driver: local
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"
+
+networks:
+  test-network:
+    driver: bridge
+    labels:
+      - "librechat.test=true"
+      - "librechat.test.cleanup=auto"

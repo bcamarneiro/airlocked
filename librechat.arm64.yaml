@@ -1,0 +1,69 @@
+version: 1.2.1
+
+# =============================================================================
+# ARM64 TEST CONFIGURATION - Simplified for Testing
+# =============================================================================
+
+# =============================================================================
+# CUSTOM ENDPOINTS - Mock LLM
+# =============================================================================
+endpoints:
+  custom:
+    # ARM64-compatible mock LLM endpoint
+    - name: "Test LLM (ARM64)"
+      apiKey: "test-api-key"
+      baseURL: "http://mock-llm:8000/v1"
+      models:
+        default:
+          - "gpt-3.5-turbo"
+          - "gpt-4"
+        fetch: true
+      titleConvo: true
+      titleModel: "gpt-3.5-turbo"
+      summarize: false
+      summaryModel: "gpt-3.5-turbo"
+      forcePrompt: false
+      modelDisplayLabel: "Mock LLM"
+
+# =============================================================================
+# MCP SERVERS - Confluence Integration (Optional)
+# =============================================================================
+# Uncomment to test with real Confluence instance
+#
+# mcpServers:
+#   confluence:
+#     command: docker
+#     args:
+#       - run
+#       - --rm
+#       - -i
+#       - --network
+#       - librechat-confluence_test-network
+#       - -e
+#       - CONFLUENCE_URL
+#       - -e
+#       - CONFLUENCE_USERNAME
+#       - -e
+#       - CONFLUENCE_API_TOKEN
+#       - ghcr.io/sooperset/mcp-atlassian:latest
+#     env:
+#       CONFLUENCE_URL: "${CONFLUENCE_URL}"
+#       CONFLUENCE_USERNAME: "${CONFLUENCE_USERNAME}"
+#       CONFLUENCE_API_TOKEN: "${CONFLUENCE_API_TOKEN}"
+#
+#     description: "Search and retrieve content from Confluence"
+#     chatMenu: true
+
+# =============================================================================
+# INTERFACE CUSTOMIZATION
+# =============================================================================
+interface:
+  endpointsMenu: true
+  modelSelect: true
+  parameters: true
+
+# =============================================================================
+# REGISTRATION & AUTHENTICATION
+# =============================================================================
+registration:
+  socialLogins: []

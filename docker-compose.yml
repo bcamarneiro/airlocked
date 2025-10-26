@@ -1,0 +1,54 @@
+services:
+  # MongoDB - Database for LibreChat
+  mongodb:
+    image: mongo:latest
+    container_name: librechat-mongodb
+    restart: always
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_USERNAME}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_PASSWORD}
+    networks:
+      - librechat-network
+
+  # LibreChat - Your chat interface with MCP support
+  librechat:
+    image: ghcr.io/danny-avila/librechat:latest
+    container_name: librechat
+    restart: always
+    ports:
+      - "3080:3080"
+    depends_on:
+      - mongodb
+    environment:
+      - MONGO_URI=mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongodb:27017
+      - HOST=0.0.0.0
+      - PORT=3080
+      - ALLOW_REGISTRATION=true
+      # Company LLM Configuration (if using custom endpoint)
+      - CUSTOM_OPENAI_BASEURL=${COMPANY_LLM_URL}
+      - CUSTOM_OPENAI_API_KEY=${COMPANY_LLM_API_KEY}
+    volumes:
+      - ./librechat.yaml:/app/librechat.yaml:ro
+      - librechat_data:/app/client/public/images
+      - librechat_logs:/app/api/logs
+    networks:
+      - librechat-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3080/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  mongodb_data:
+    driver: local
+  librechat_data:
+    driver: local
+  librechat_logs:
+    driver: local
+
+networks:
+  librechat-network:
+    driver: bridge

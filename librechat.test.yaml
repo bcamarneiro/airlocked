@@ -1,0 +1,77 @@
+version: 1.2.1
+
+# =============================================================================
+# TEST CONFIGURATION - LibreChat with Local Services
+# =============================================================================
+
+# =============================================================================
+# CUSTOM ENDPOINTS - Mock LLM
+# =============================================================================
+endpoints:
+  custom:
+    # Local mock LLM endpoint (LocalAI)
+    - name: "Test LLM"
+      apiKey: "test-api-key"
+      baseURL: "http://mock-llm:8080/v1"
+      models:
+        default:
+          - "gpt-3.5-turbo"  # LocalAI default model alias
+          - "gpt-4"          # LocalAI can emulate this
+        fetch: true  # Auto-fetch available models from LocalAI
+      titleConvo: true
+      titleModel: "gpt-3.5-turbo"
+      summarize: false
+      summaryModel: "gpt-3.5-turbo"
+      forcePrompt: false
+      modelDisplayLabel: "Test LLM (Local)"
+
+# =============================================================================
+# MCP SERVERS - Model Context Protocol Integrations
+# =============================================================================
+mcpServers:
+  # Local Confluence MCP Server
+  confluence:
+    command: docker
+    args:
+      - run
+      - --rm
+      - -i
+      - --network
+      - librechat-confluence_test-network
+      - -e
+      - CONFLUENCE_URL
+      - -e
+      - CONFLUENCE_USERNAME
+      - -e
+      - CONFLUENCE_API_TOKEN
+      - -e
+      - CONFLUENCE_SSL_VERIFY
+      - ghcr.io/sooperset/mcp-atlassian:latest
+    env:
+      CONFLUENCE_URL: "${CONFLUENCE_URL}"
+      CONFLUENCE_USERNAME: "${CONFLUENCE_USERNAME}"
+      CONFLUENCE_API_TOKEN: "${CONFLUENCE_API_TOKEN}"
+      CONFLUENCE_SSL_VERIFY: "false"
+
+    description: "Search and retrieve content from local test Confluence"
+    chatMenu: true
+
+    # Enable all tools for testing
+    enabledTools:
+      - confluence_search
+      - confluence_get_page
+      - confluence_get_spaces
+
+# =============================================================================
+# INTERFACE CUSTOMIZATION
+# =============================================================================
+interface:
+  endpointsMenu: true
+  modelSelect: true
+  parameters: true
+
+# =============================================================================
+# REGISTRATION & AUTHENTICATION
+# =============================================================================
+registration:
+  socialLogins: []
